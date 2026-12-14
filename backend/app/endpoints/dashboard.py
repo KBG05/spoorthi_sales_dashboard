@@ -541,9 +541,13 @@ FORECAST_EXCEL_HEADERS = {
 async def export_forecast(
     format: str = Query("csv", pattern="^(csv|xlsx)$"),
     horizon: Optional[str] = Query(None, pattern="^(monthly|bimonthly|quarterly)$"),
+    history: bool = Query(False),
 ):
     """
-    Export Demand Forecast results (all runs, all ABC classes) as CSV or XLSX.
+    Export Demand Forecast results as CSV or XLSX.
+    By default only the latest forecast run is exported: one row per article,
+    all articles on the same monthly/bimonthly/quarterly window. `history=true`
+    exports every past run instead (one row per article per month).
     Adds article_description and product_category (product master) and abc_category (latest rolling
     ABC/XYZ table) right after article_no. Optional `horizon` keeps only that
     horizon's period/forecast columns; omitted = all horizons.
@@ -574,6 +578,18 @@ async def export_forecast(
         abc_join = ""
         abc_col = "'' AS abc_category"
 
+    # Each run forecasts one starting month; the latest run is the latest monthly_period
+    latest_filter = (
+        ""
+        if history
+        else """
+        WHERE TO_DATE(f.monthly_period, 'MM/YYYY') = (
+            SELECT MAX(TO_DATE(monthly_period, 'MM/YYYY'))
+            FROM public.final_sales_forecasts
+        )
+        """
+    )
+
     rows = query_all(
         f"""
         SELECT
@@ -591,6 +607,7 @@ async def export_forecast(
         FROM public.final_sales_forecasts f
         LEFT JOIN public.sphoorti_product_master pm ON pm.article_no = f.article_no
         {abc_join}
+        {latest_filter}
         ORDER BY f.article_no, TO_DATE(f.monthly_period, 'MM/YYYY')
         """
     )
@@ -611,6 +628,8 @@ async def export_forecast(
         ]
         df = df.drop(columns=dropped)
     filename = f"demand_forecast_{horizon}" if horizon else "demand_forecast"
+    if history:
+        filename += "_history"
 
     if format == "xlsx":
         # openpyxl cannot write tz-aware datetimes

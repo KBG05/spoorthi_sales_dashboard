@@ -22,7 +22,7 @@ const ExportData = () => {
     },
     {
       title: 'Demand Forecast',
-      description: 'Downloads Article No, Article Description, ABC Category (latest ABC run), and Monthly/Bimonthly/Quarterly forecasts for all forecast runs as CSV.',
+      description: 'Latest forecast only: one row per product with Article No, Description, ABC Category, and the Monthly/Bimonthly/Quarterly forecast for the same upcoming months, as CSV.',
       buttonText: 'DOWNLOAD FORECAST',
       endpoint: 'forecast',
       filename: 'demand_forecast.csv',
@@ -30,11 +30,19 @@ const ExportData = () => {
     },
     {
       title: 'Demand Forecast (Excel)',
-      description: 'Same as Demand Forecast, as an Excel file with readable headers (Article No, Article Description, ABC Category, Monthly Period, ...).',
+      description: 'Latest forecast only, as an Excel file with readable headers (one row per product, same months for every product).',
       buttonText: 'DOWNLOAD FORECAST XLSX',
       endpoint: 'forecast?format=xlsx',
       filename: 'demand_forecast.xlsx',
       buttonColor: '#1b5e20',
+    },
+    {
+      title: 'Demand Forecast History (Excel)',
+      description: 'Every past forecast run (one row per product per month), for checking how past predictions compared with actual sales.',
+      buttonText: 'DOWNLOAD FORECAST HISTORY',
+      endpoint: 'forecast?format=xlsx&history=true',
+      filename: 'demand_forecast_history.xlsx',
+      buttonColor: '#558b2f',
     },
     {
       title: 'Cross-Sell Recommendations',
